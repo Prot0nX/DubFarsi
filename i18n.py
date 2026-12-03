@@ -87,13 +87,15 @@ S = {
     # glossary tab
     "gloss_on": ("Use the glossary", "واژه‌نامه فعال باشد"),
     "gloss_term": ("Word / term", "واژه / اصطلاح"),
-    "gloss_as": ("Say it as (empty = never translate)", "معادل (خالی = ترجمه نشود)"),
+    "gloss_as": ("Say it as (empty = never translate, ~ = pronunciation)", "معادل (خالی = ترجمه نشود، ~ = تلفظ)"),
     "add": ("Add / update", "افزودن / ویرایش"),
     "gloss_hint": ("Terms with an empty equivalent are kept exactly as spoken (e.g. GitHub). "
                    "Terms with an equivalent are always translated that way (e.g. deploy → استقرار). "
+                   "An equivalent starting with ~ only sets the pronunciation (e.g. Nginx → ~انجین ایکس). "
                    "Changes apply to the next start.",
                    "واژه‌های بدون معادل همان‌طور که گفته می‌شوند می‌مانند (مثل GitHub). "
                    "واژه‌های دارای معادل همیشه همان‌طور ترجمه می‌شوند (مثل deploy ← استقرار). "
+                   "معادلی که با ~ شروع شود فقط تلفظ را تعیین می‌کند (مثل Nginx ← ~انجین ایکس). "
                    "تغییرها از شروع بعدی اعمال می‌شوند."),
     # file tab
     "file": ("Video / audio file", "فایل ویدیو / صوت"),
@@ -262,10 +264,12 @@ S = {
     "export_csv": ("Export CSV…", "خروجی CSV…"),
     "gloss_imported": ("{} term(s) imported.", "{} واژه وارد شد."),
     "gloss_hint2": ("Terms with an empty equivalent are kept exactly as spoken (e.g. GitHub); terms with one are always "
-                    "translated that way (e.g. deploy → استقرار). Profile terms are added to the global ones and win on a "
+                    "translated that way (e.g. deploy → استقرار); an equivalent starting with ~ only sets how it is pronounced "
+                    "(e.g. Nginx → ~انجین ایکس: the dub says it so, subtitles keep Nginx). Profile terms are added to the global ones and win on a "
                     "clash. CSV: two columns, term and equivalent. Changes apply to the next start.",
                     "واژه‌های بدون معادل همان‌طور که گفته می‌شوند می‌مانند (مثل GitHub) و واژه‌های دارای معادل همیشه همان‌طور "
-                    "ترجمه می‌شوند (مثل deploy ← استقرار). واژه‌های پروفایل به واژه‌های عمومی اضافه می‌شوند و در تداخل، "
+                    "ترجمه می‌شوند (مثل deploy ← استقرار)؛ معادلی که با ~ شروع شود فقط تلفظ را تعیین می‌کند (مثل Nginx ← "
+                    "~انجین ایکس: دوبله همین‌طور می‌گوید و زیرنویس Nginx می‌ماند). واژه‌های پروفایل به واژه‌های عمومی اضافه می‌شوند و در تداخل، "
                     "آن‌ها اعمال می‌شوند. CSV: دو ستون، واژه و معادل. تغییرها از شروع بعدی اعمال می‌شوند."),
     # ---- v2: options
     "hk_replay": ("Replay the last sentence", "تکرار جملهٔ آخر"),

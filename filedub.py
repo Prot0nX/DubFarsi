@@ -27,6 +27,7 @@ import wave
 import numpy as np
 
 import dubber
+import pronounce
 from transcript import srt_cue
 
 IN_RATE, OUT_RATE = dubber.IN_RATE, dubber.OUT_RATE
@@ -497,6 +498,8 @@ class FileDubber:
                 e = max(e, s + 1.2)  # readable minimum...
                 if n < len(cues):    # ...but never overlapping the next subtitle
                     e = min(e, max(s + 0.3, cues[n][0] - 0.05))
+                if lang == "fa":
+                    text = pronounce.normalize_fa(text)
                 f.write(srt_cue(n, s, e, text, min_len=0))
         out = [wav, srt]
         mux = self._mux(ffmpeg, wav, srt, has_video, base)
@@ -588,6 +591,8 @@ def main():
     ap.add_argument("--no-vad", dest="vad", action="store_false")
     ap.add_argument("--gate", type=float, default=100.0)
     ap.add_argument("--out", help="output folder (default: next to the file)")
+    ap.add_argument("--no-pron-rules", dest="pronunciation", action="store_false",
+                    help="don't add the pronunciation rules to the instructions")
     args = ap.parse_args()
     args.keep_english, args.keep, args.instruction, args.glossary = True, None, None, None
     key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")

@@ -11,6 +11,7 @@ import os
 import re
 
 import bidi_layout
+import pronounce
 from transcript import srt_cue
 
 DEFAULT_MODEL = "gemini-3.8-flash"
@@ -134,8 +135,12 @@ def _instructions(lang, glossary, keep_english, style_text, extra):
     if keep_english:
         rules.append("Never translate names of apps, products, brands, companies, people, places, features, "
                      "buttons, menus or commands, nor technical or programming terms: keep them exactly in English.")
-    keep = [t for t, e in glossary or [] if t and not e]
-    pairs = [(t, e) for t, e in glossary or [] if t and e]
+    if lang == "fa":
+        rules.append("Write standard Persian orthography: Persian letters ی and ک (never Arabic ي or ك), the "
+                     "zero-width non-joiner where it belongs (می‌روم، کتاب‌ها، خانهٔ من), and Persian punctuation "
+                     "(، ؛ ؟ «»). Write ezafe as ـهٔ after a silent heh only where it is standard.")
+    keep, pairs, say = pronounce.split_glossary(glossary)
+    keep += [t for t, _ in say]  # pronunciation hints only matter for speech: the text keeps the term
     if keep:
         rules.append("Never translate these terms, keep them exactly: " + ", ".join(keep) + ".")
     if pairs:
@@ -198,7 +203,7 @@ def translate_srt(path, key, lang="fa", model=DEFAULT_MODEL, glossary=None, keep
         out_path = f"{base}.{lang}.translated.srt"
     with open(out_path, "w", encoding="utf-8-sig") as f:
         for n, ((s, e, src), tr) in enumerate(zip(cues, out), 1):
-            text = bidi_layout.normalize(tr or src)
+            text = bidi_layout.normalize(pronounce.normalize_fa(tr) if tr and lang == "fa" else (tr or src))
             f.write(srt_cue(n, s, e, text, min_len=0))
     return out_path
 
