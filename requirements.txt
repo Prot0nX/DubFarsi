@@ -1,0 +1,14 @@
+google-genai
+PyAudioWPatch
+soxr
+numpy
+python-dotenv
+pycaw
+comtypes
+proc-tap
+psutil
+imageio-ffmpeg
+pystray
+Pillow
+onnxruntime
+yt-dlp
