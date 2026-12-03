@@ -26,6 +26,8 @@ import numpy as np
 import pyaudiowpatch as pyaudio
 import soxr
 
+import pronounce
+
 try:
     from dotenv import load_dotenv
 
@@ -770,7 +772,7 @@ STYLES = {
 
 # Names and technical terms stay in English instead of being "translated" (e.g. Antigravity != "ضدجاذبه").
 KEEP_RULE = {
-    "fa": "نام برنامه‌ها، محصولات، برندها، شرکت‌ها، افراد و مکان‌ها، نام قابلیت‌ها، دکمه‌ها، منوها و دستورها، و اصطلاحات فنی و برنامه‌نویسی (مثل Antigravity، GitHub، Chrome، API، prompt، commit) را هرگز ترجمه نکن و دقیقاً به همان شکل انگلیسی بگو. فقط جمله‌ها و توضیحات معمولی را به فارسی ترجمه کن.",
+    "fa": "نام برنامه‌ها، محصولات، برندها، شرکت‌ها، افراد و مکان‌ها، نام قابلیت‌ها، دکمه‌ها، منوها و دستورها، و اصطلاحات فنی و برنامه‌نویسی (مثل Antigravity، GitHub، Chrome، API، prompt، commit) را هرگز ترجمه نکن و آن‌ها را به همان شکل انگلیسی و با تلفظ درست انگلیسی بگو. فقط جمله‌ها و توضیحات معمولی را به فارسی ترجمه کن.",
     "other": "Never translate names of apps, products, brands, companies, people, places, features, buttons, menus or commands, nor technical or programming terms. Keep them exactly as spoken in English; translate only the ordinary sentences around them.",
 }
 
@@ -795,24 +797,21 @@ def build_config(args, resume=False, handle=None):
     if getattr(args, "keep_english", True):
         parts.append(KEEP_RULE["fa" if fa else "other"])
     keep = [w.strip() for w in (getattr(args, "keep", None) or "").replace("،", ",").split(",") if w.strip()]
-    pairs = []  # glossary: [(term, equivalent)]; an empty equivalent means "never translate"
-    for term, eq in getattr(args, "glossary", None) or []:
-        term, eq = (term or "").strip(), (eq or "").strip()
-        if not term:
-            continue
-        if eq:
-            pairs.append((term, eq))
-        elif term not in keep:
-            keep.append(term)
+    # glossary: [(term, equivalent)]; empty = never translate, "~..." = pronunciation hint, else a fixed translation
+    gkeep, pairs, say = pronounce.split_glossary(getattr(args, "glossary", None))
+    keep += [t for t in gkeep if t.lower() not in {k.lower() for k in keep}]
     if keep:
         words = ", ".join(keep)
-        parts.append(f"این واژه‌ها را هرگز ترجمه نکن و دقیقاً همین‌طور انگلیسی بگو: {words}." if fa
+        parts.append(f"این واژه‌ها را هرگز ترجمه نکن و همین‌طور انگلیسی، با تلفظ درست انگلیسی، بگو: {words}." if fa
                      else f"Never translate these terms, say them exactly as written: {words}.")
     if pairs:
         if fa:
             parts.append("این معادل‌ها را همیشه رعایت کن: " + "؛ ".join(f"«{t}» را «{e}» بگو" for t, e in pairs) + ".")
         else:
             parts.append("Always use these translations: " + "; ".join(f'"{t}" -> "{e}"' for t, e in pairs) + ".")
+    parts.append(pronounce.say_rule(say, fa))
+    if getattr(args, "pronunciation", True):
+        parts.append(pronounce.PRON_RULES["fa" if fa else "other"])
     if fa:
         parts.append(STYLES.get(getattr(args, "style", None) or ""))
     parts.append(getattr(args, "instruction", None))
@@ -920,7 +919,8 @@ async def receiver(session, player, args, ctx=DEFAULT):
                     emit_src(sc.input_transcription.text, ctx)
                 if sc.output_transcription and sc.output_transcription.text:
                     stats["dub_last"] = time.monotonic()
-                    emit_dst(sc.output_transcription.text, ctx)
+                    text = sc.output_transcription.text
+                    emit_dst(pronounce.normalize_fa(text, zwnj=False) if args.lang == "fa" else text, ctx)
             if getattr(sc, "turn_complete", False):
                 emit_turn(ctx)
 
@@ -1224,6 +1224,8 @@ def main():
     ap.add_argument("--style", choices=sorted(STYLES), help="tone preset for Persian: " + ", ".join(sorted(STYLES)))
     ap.add_argument("--instruction", help="extra translation instructions (free text, ideally in the target language)")
     ap.add_argument("--keep", help="comma-separated terms that must never be translated, e.g. Antigravity,GitHub")
+    ap.add_argument("--no-pron-rules", dest="pronunciation", action="store_false",
+                    help="don't add the pronunciation rules (Persian ezafe/numbers, English names as English speakers say them)")
     ap.add_argument("--no-keep-english", dest="keep_english", action="store_false",
                     help="translate everything, including app/product names and technical terms")
     ap.add_argument("--voice", help="preset voice name, e.g. Kore (default: model's voice replication)")
