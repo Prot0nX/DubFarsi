@@ -1,0 +1,25 @@
+# graft's local graph cache — regenerable, not committed (run `graft build`).
+/graft/
+
+# secrets: the Gemini API key lives here (.env.example is the template)
+.env
+
+# personal data written by the app
+settings.json
+glossary.json
+duck_restore.json
+/history/
+/logs/
+/subtitles/
+/downloads/
+selfcheck.txt
+
+# Python / build output
+.venv/
+__pycache__/
+*.pyc
+/build/
+/dist/
+*.spec
+build.log
+*.bak*
