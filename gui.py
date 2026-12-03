@@ -19,6 +19,7 @@ import pyaudiowpatch as pyaudio
 import applog
 import bidi_layout
 import dubber
+import pronounce
 import history
 import vad
 import winutil
@@ -2059,7 +2060,11 @@ class App(tk.Tk):
             self.mic_out.set(cable or outs[0])
 
     def _mic_args(self):
-        keep = [(t, "") for t, e in self.store.glossary_pairs(self.store.active) if not e] if self.gloss_on.get() else None
+        keep = None
+        if self.gloss_on.get():  # the other language: Persian equivalents don't apply, but kept terms (and ones
+            # with a pronunciation hint) stay untranslated
+            k, _, say = pronounce.split_glossary(self.store.glossary_pairs(self.store.active))
+            keep = [(t, "") for t in k + [t for t, _ in say]]
         return argparse.Namespace(
             app=None, source=None, out_device=self.mic_out.get() or None, model=MODEL,
             lang=LANGS.get(self.mic_lang.get(), "en"), voice=self.mic_voice.get() or None, style=None,
