@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="AppTheme" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">#2563EB</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorPrimaryContainer">#DCE6FF</item>
+        <item name="colorOnPrimaryContainer">#0B1F55</item>
+        <item name="colorSecondaryContainer">#E3E8F4</item>
+        <item name="colorOnSecondaryContainer">#1B2233</item>
+        <item name="colorSurface">#F7F8FB</item>
+        <item name="colorSurfaceContainerLow">#FFFFFF</item>
+        <item name="colorSurfaceContainer">#EEF0F6</item>
+        <item name="colorSurfaceContainerHigh">#E6E9F1</item>
+        <item name="android:colorBackground">#F7F8FB</item>
+        <item name="android:windowBackground">#F7F8FB</item>
+        <item name="android:statusBarColor">#F7F8FB</item>
+        <item name="android:navigationBarColor">#EEF0F6</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:fontFamily">@font/vazirmatn</item>
+        <item name="fontFamily">@font/vazirmatn</item>
+        <item name="colorOk">#2E9E5B</item>
+        <item name="colorWarn">#E67E22</item>
+        <item name="colorDanger">#D64541</item>
+    </style>
+    <attr name="colorOk" format="color" />
+    <attr name="colorWarn" format="color" />
+    <attr name="colorDanger" format="color" />
+</resources>

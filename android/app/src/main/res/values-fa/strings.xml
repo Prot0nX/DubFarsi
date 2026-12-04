@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">دوبلهٔ زندهٔ فارسی</string>
+
+    <!-- navigation -->
+    <string name="nav_dub">دوبله</string>
+    <string name="nav_keys">کلیدها</string>
+    <string name="nav_settings">تنظیمات</string>
+
+    <!-- dub screen -->
+    <string name="tap_start">برای شروع دوبله لمس کن</string>
+    <string name="tap_stop">برای توقف لمس کن</string>
+    <string name="status_idle">آماده</string>
+    <string name="status_starting">در حال اتصال…</string>
+    <string name="status_live">دوبلهٔ زنده</string>
+    <string name="status_stopping">در حال توقف…</string>
+    <string name="stat_lag">تأخیر %1$.1f ثانیه</string>
+    <string name="stat_queue">صف %1$.1f ثانیه</string>
+    <string name="stat_usage">%1$.1f دقیقه مصرف</string>
+    <string name="key_n">کلید %1$d از %2$d</string>
+    <string name="stat_speed">سرعت %1$.2f برابر</string>
+    <string name="meter_in">شنیدن</string>
+    <string name="meter_out">دوبله</string>
+    <string name="sec_quick">کنترل‌ها</string>
+    <string name="target_lang">زبان مقصد</string>
+    <string name="source">منبع صدا</string>
+    <string name="src_system_short">صدای گوشی</string>
+    <string name="src_mic_short">میکروفون</string>
+    <string name="dub_volume">بلندی صدای دوبله</string>
+    <string name="mute">بی‌صدا کردن دوبله</string>
+    <string name="unmute">پخش دوبله</string>
+    <string name="catch_up">پرش به زنده</string>
+    <string name="catch_up_done">دوبلهٔ در انتظار رد شد</string>
+    <string name="captions">زیرنویس زنده</string>
+    <string name="captions_empty">ترجمهٔ گفتار همین‌جا هم‌زمان با صحبت نمایش داده می‌شود.</string>
+    <string name="share">اشتراک‌گذاری</string>
+    <string name="clear">پاک کردن</string>
+
+    <!-- keys screen -->
+    <string name="sec_keys">کلیدهای Gemini API</string>
+    <string name="keys_hint">برای هر حساب یا پروژهٔ گوگل یک کلید اضافه کن. سهمیهٔ رایگان همه با هم جمع می‌شود: کلیدی که به محدودیت برسد استراحت می‌کند و بقیه ادامه می‌دهند.</string>
+    <string name="key_placeholder">کلید API</string>
+    <string name="add_key">افزودن کلید</string>
+    <string name="test_all">تست همه</string>
+    <string name="get_key">دریافت کلید</string>
+    <string name="remove">حذف</string>
+    <string name="keys_summary">%1$d کلید · %2$d آماده</string>
+    <string name="key_active">در حال استفاده</string>
+    <string name="key_ready">آماده</string>
+    <string name="key_burst">محدودیت · تا %1$s</string>
+    <string name="key_daily">سهمیهٔ روزانه · تا %1$s</string>
+    <string name="key_bad">رد شد</string>
+    <string name="testing">در حال تست کلیدها…</string>
+    <string name="test_result">%1$d از %2$d کلید کار می‌کند</string>
+    <string name="test_line_ok">%1$s: سالم (%2$.1f ثانیه)</string>
+    <string name="test_line_fail">%1$s: %2$s</string>
+    <string name="need_key">اول یک کلید Gemini API اضافه کن.</string>
+
+    <!-- settings screen -->
+    <string name="sec_dub">دوبله</string>
+    <string name="style">لحن</string>
+    <string name="style_none">پیش‌فرض</string>
+    <string name="style_natural">طبیعی و محاوره‌ای</string>
+    <string name="style_casual">صمیمی</string>
+    <string name="style_formal">رسمی</string>
+    <string name="style_documentary">مستند</string>
+    <string name="style_concise">فشرده</string>
+    <string name="voice">صدا</string>
+    <string name="voice_default">صدای خود مدل</string>
+    <string name="keep_english">نام‌ها و اصطلاحات فنی انگلیسی بماند</string>
+    <string name="keep_english_desc">برندها، برنامه‌ها، دستورها و واژه‌های برنامه‌نویسی ترجمه نمی‌شوند.</string>
+    <string name="pron_rules">قواعد تلفظ</string>
+    <string name="pron_rules_desc">به صدا می‌گوید عددها، سرواژه‌ها و نام‌های خارجی را چطور بخواند.</string>
+    <string name="sec_audio">صدا و عملکرد</string>
+    <string name="auto_catch_up">تند کردن هنگام عقب‌ماندن</string>
+    <string name="auto_catch_up_desc">وقتی صف دوبله طولانی است تا ۱٫۳ برابر تندتر پخش می‌کند تا به گوینده نزدیک بماند.</string>
+    <string name="sensitivity">حساسیت تشخیص گفتار</string>
+    <string name="sensitivity_desc">حساسیت بیشتر گفتار آرام‌تر را هم می‌گیرد، اما ممکن است موسیقی و نویز هم ارسال شود (هزینهٔ بیشتر).</string>
+    <string name="sens_low">کم</string>
+    <string name="sens_normal">متوسط</string>
+    <string name="sens_high">زیاد</string>
+    <string name="src_note">بعضی برنامه‌ها (چند برنامهٔ پخش آنلاین و بانکی) ضبط صدایشان را ممنوع کرده‌اند. برای آن‌ها از میکروفون استفاده کن، ترجیحاً با هدفون.</string>
+    <string name="sec_text">دستورها</string>
+    <string name="extra_instruction">دستور اضافه (اختیاری)</string>
+    <string name="glossary">واژه‌نامه</string>
+    <string name="glossary_hint">در هر خط: واژه = معادل. معادل را خالی بگذار تا واژه هرگز ترجمه نشود؛ اگر با ~ شروع شود فقط تلفظ است (Nginx = ~انجین ایکس).</string>
+    <string name="sec_app">برنامه</string>
+    <string name="ui_language">زبان رابط</string>
+    <string name="lang_system">پیش‌فرض سیستم</string>
+    <string name="cancel">انصراف</string>
+
+    <!-- permissions, notification, log -->
+    <string name="perm_audio">دسترسی میکروفون لازم است (برای ضبط صدای خود گوشی هم همین دسترسی لازم است).</string>
+    <string name="capture_denied">اجازهٔ ضبط صدا داده نشد.</string>
+    <string name="notif_title">دوبله در جریان است</string>
+    <string name="notif_text">ترجمهٔ زندهٔ صدا</string>
+    <string name="notif_stop">توقف</string>
+    <string name="notif_channel">دوبلهٔ زنده</string>
+    <string name="log_connected">متصل شد %1$s</string>
+    <string name="log_switched">به کلید %1$s تغییر کرد</string>
+    <string name="log_all_resting">همهٔ کلیدها در استراحت‌اند، منتظر می‌مانم…</string>
+    <string name="log_rejected">کلید API رد شد؛ دیگر تلاش نمی‌کنم.</string>
+    <string name="log_no_capture">ضبط صدا شروع نشد. شاید برنامه اجازهٔ ضبط صدایش را نمی‌دهد؟</string>
+    <string name="keys_empty_title">هنوز کلیدی اضافه نشده</string>
+    <string name="keys_empty_desc">یک کلید رایگان از Google AI Studio بگیر، بعد «افزودن کلید» را بزن و آن را بچسبان.</string>
+    <string name="add_key_title">افزودن کلید API</string>
+    <string name="key_input_hint">یک یا چند کلید را بچسبان</string>
+    <string name="key_paste">چسباندن</string>
+    <string name="add_key_confirm">افزودن</string>
+    <string name="key_err_empty">حداقل یک کلید بچسبان.</string>
+    <string name="key_err_short">%1$s برای یک کلید API کوتاه است.</string>
+    <string name="key_err_dup">این کلیدها قبلاً اضافه شده‌اند.</string>
+    <string name="key_added">%1$d کلید اضافه شد</string>
+    <string name="key_removed">کلید حذف شد</string>
+    <string name="key_undo">بازگرداندن</string>
+    <string name="key_remove_title">این کلید حذف شود؟</string>
+    <string name="key_remove_msg">%1$s از این گوشی حذف می‌شود.</string>
+    <string name="key_show">نمایش کلید</string>
+    <string name="key_hide">پنهان کردن کلید</string>
+</resources>

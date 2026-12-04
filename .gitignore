@@ -24,3 +24,10 @@ __pycache__/
 *.spec
 build.log
 *.bak*
+
+# Android build output
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.kotlin/

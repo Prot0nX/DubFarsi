@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Persian Live Dubber</string>
+
+    <!-- navigation -->
+    <string name="nav_dub">Dub</string>
+    <string name="nav_keys">Keys</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- dub screen -->
+    <string name="tap_start">Tap to start dubbing</string>
+    <string name="tap_stop">Tap to stop</string>
+    <string name="status_idle">Ready</string>
+    <string name="status_starting">Connecting…</string>
+    <string name="status_live">Dubbing live</string>
+    <string name="status_stopping">Stopping…</string>
+    <string name="stat_lag">Delay %1$.1fs</string>
+    <string name="stat_queue">Queue %1$.1fs</string>
+    <string name="stat_usage">%1$.1f min used</string>
+    <string name="key_n">Key %1$d/%2$d</string>
+    <string name="stat_speed">%1$.2f× speed</string>
+    <string name="meter_in">Hearing</string>
+    <string name="meter_out">Dub</string>
+    <string name="sec_quick">Controls</string>
+    <string name="target_lang">Target language</string>
+    <string name="source">Audio source</string>
+    <string name="src_system_short">Phone sound</string>
+    <string name="src_mic_short">Microphone</string>
+    <string name="dub_volume">Dub volume</string>
+    <string name="mute">Mute dub</string>
+    <string name="unmute">Unmute dub</string>
+    <string name="catch_up">Skip to live</string>
+    <string name="catch_up_done">Skipped the waiting dub</string>
+    <string name="captions">Captions</string>
+    <string name="captions_empty">The translated speech will appear here as it is spoken.</string>
+    <string name="share">Share</string>
+    <string name="clear">Clear</string>
+
+    <!-- keys screen -->
+    <string name="sec_keys">Gemini API keys</string>
+    <string name="keys_hint">Add one key per Google account or project. Their free limits add up: a key that hits its limit rests while the others carry on.</string>
+    <string name="key_placeholder">API key</string>
+    <string name="add_key">Add key</string>
+    <string name="test_all">Test all</string>
+    <string name="get_key">Get a key</string>
+    <string name="remove">Remove</string>
+    <string name="keys_summary">%1$d keys · %2$d ready</string>
+    <string name="key_active">In use</string>
+    <string name="key_ready">Ready</string>
+    <string name="key_burst">Rate limit · until %1$s</string>
+    <string name="key_daily">Daily quota · until %1$s</string>
+    <string name="key_bad">Rejected</string>
+    <string name="testing">Testing the keys…</string>
+    <string name="test_result">%1$d of %2$d keys work</string>
+    <string name="test_line_ok">%1$s: OK (%2$.1fs)</string>
+    <string name="test_line_fail">%1$s: %2$s</string>
+    <string name="need_key">Add a Gemini API key first.</string>
+
+    <!-- settings screen -->
+    <string name="sec_dub">Dubbing</string>
+    <string name="style">Tone</string>
+    <string name="style_none">Default</string>
+    <string name="style_natural">Natural, conversational</string>
+    <string name="style_casual">Casual, friendly</string>
+    <string name="style_formal">Formal</string>
+    <string name="style_documentary">Documentary</string>
+    <string name="style_concise">Concise</string>
+    <string name="voice">Voice</string>
+    <string name="voice_default">Model\'s own voice</string>
+    <string name="keep_english">Keep names and technical terms in English</string>
+    <string name="keep_english_desc">Brands, apps, commands and code terms are not translated.</string>
+    <string name="pron_rules">Pronunciation rules</string>
+    <string name="pron_rules_desc">Tells the voice how to say numbers, acronyms and foreign names.</string>
+    <string name="sec_audio">Audio and performance</string>
+    <string name="auto_catch_up">Speed up when behind</string>
+    <string name="auto_catch_up_desc">Plays up to 1.3× faster while the dub queue is long, so it stays close to the speaker.</string>
+    <string name="sensitivity">Speech sensitivity</string>
+    <string name="sensitivity_desc">Higher picks up quieter speech but may send music and noise (costs more).</string>
+    <string name="sens_low">Low</string>
+    <string name="sens_normal">Normal</string>
+    <string name="sens_high">High</string>
+    <string name="src_note">Some apps (a few streaming and banking apps) block recording of their sound. Use the microphone for those, ideally with headphones.</string>
+    <string name="sec_text">Instructions</string>
+    <string name="extra_instruction">Extra instruction (optional)</string>
+    <string name="glossary">Glossary</string>
+    <string name="glossary_hint">One per line: term = equivalent. Leave the equivalent empty to never translate the term; start it with ~ to give only a pronunciation (Nginx = ~engine-x).</string>
+    <string name="sec_app">App</string>
+    <string name="ui_language">Interface language</string>
+    <string name="lang_system">System default</string>
+    <string name="cancel">Cancel</string>
+
+    <!-- permissions, notification, log -->
+    <string name="perm_audio">Microphone permission is needed (it is also required to record the phone\'s own sound).</string>
+    <string name="capture_denied">Audio capture permission was not granted.</string>
+    <string name="notif_title">Dubbing in progress</string>
+    <string name="notif_text">Translating the sound live</string>
+    <string name="notif_stop">Stop</string>
+    <string name="notif_channel">Live dubbing</string>
+    <string name="log_connected">connected %1$s</string>
+    <string name="log_switched">switched to key %1$s</string>
+    <string name="log_all_resting">All keys are resting, waiting…</string>
+    <string name="log_rejected">The API key was rejected; not retrying.</string>
+    <string name="log_no_capture">Could not start audio capture. Is the app\'s sound allowed to be recorded?</string>
+    <string name="keys_empty_title">No API key yet</string>
+    <string name="keys_empty_desc">Get a free key from Google AI Studio, then tap Add key and paste it.</string>
+    <string name="add_key_title">Add API keys</string>
+    <string name="key_input_hint">Paste one or more keys</string>
+    <string name="key_paste">Paste</string>
+    <string name="add_key_confirm">Add</string>
+    <string name="key_err_empty">Paste at least one key.</string>
+    <string name="key_err_short">%1$s looks too short to be an API key.</string>
+    <string name="key_err_dup">These keys are already added.</string>
+    <string name="key_added">%1$d key(s) added</string>
+    <string name="key_removed">Key removed</string>
+    <string name="key_undo">Undo</string>
+    <string name="key_remove_title">Remove this key?</string>
+    <string name="key_remove_msg">%1$s will be removed from this phone.</string>
+    <string name="key_show">Show key</string>
+    <string name="key_hide">Hide key</string>
+</resources>
