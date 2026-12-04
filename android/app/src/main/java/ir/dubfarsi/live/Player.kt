@@ -18,6 +18,9 @@ class Player {
         const val PAUSE_KEEP = 0.25     // seconds of silence kept per pause (natural breathing room)
         const val PAUSE_BEHIND = 0.1    // ... when playback is already behind
         const val SPEECH_RMS = 60.0     // below this a chunk is silence
+        const val TARGET_RMS = 4500.0   // loudness the voice is brought up to
+        const val MAX_BOOST = 3.0f
+        const val KNEE = 22000          // soft limiter starts here
     }
 
     private val q = LinkedBlockingQueue<ByteArray>()
@@ -26,6 +29,8 @@ class Player {
     @Volatile var gain = 1.0f            // 0..2
     @Volatile var muted = false
     @Volatile var autoCatchUp = true     // play faster while a backlog exists
+    @Volatile var boost = true           // even out the voice loudness and raise it
+    private var agc = 1.0f               // the automatic gain currently applied
     @Volatile var speed = 1.0f
         private set
     private var levelRaw = 0f
@@ -49,7 +54,7 @@ class Player {
         val min = AudioTrack.getMinBufferSize(RATE, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
         track = AudioTrack.Builder()
             .setAudioAttributes(
-                AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
+                AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
                     .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
             )
             .setAudioFormat(
@@ -68,7 +73,7 @@ class Player {
             val data = q.poll(200, java.util.concurrent.TimeUnit.MILLISECONDS) ?: continue
             val secs = data.size / 2.0 / RATE
             adaptSpeed()
-            val out = if (muted || gain != 1.0f) scaled(data, if (muted) 0f else gain) else data
+            val out = if (muted || boost || gain != 1.0f) process(data) else data
             track.write(out, 0, out.size)
             synchronized(lock) { queuedSecs = maxOf(0.0, queuedSecs - secs) }
         }
@@ -93,12 +98,26 @@ class Player {
         }
     }
 
-    private fun scaled(data: ByteArray, g: Float): ByteArray {
+    /**
+     * Volume, plus (with [boost]) an automatic gain that brings quiet speech up to a steady loudness, with a soft
+     * limiter so the louder voice does not crackle. Silence does not move the gain.
+     */
+    private fun process(data: ByteArray): ByteArray {
+        if (boost) {
+            val r = rms(data)
+            if (r > 300) {
+                val want = (TARGET_RMS / r).toFloat().coerceIn(1f, MAX_BOOST)
+                agc += (want - agc) * (if (want < agc) 0.5f else 0.15f)   // down fast (no clipping), up slowly
+            }
+        }
+        val g = if (muted) 0f else gain * (if (boost) agc else 1f)
         val out = ByteArray(data.size)
         var i = 0
         while (i + 1 < data.size) {
             val s = ((data[i].toInt() and 0xFF) or (data[i + 1].toInt() shl 8)).toShort().toInt()
-            val v = (s * g).toInt().coerceIn(-32768, 32767)
+            var v = (s * g).toInt()
+            if (v > KNEE) v = KNEE + (v - KNEE) / 4 else if (v < -KNEE) v = -KNEE + (v + KNEE) / 4
+            v = v.coerceIn(-32768, 32767)
             out[i] = v.toByte()
             out[i + 1] = (v shr 8).toByte()
             i += 2

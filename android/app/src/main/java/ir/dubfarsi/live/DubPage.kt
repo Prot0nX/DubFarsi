@@ -146,6 +146,13 @@ class DubPage(private val host: MainActivity) : Page {
                 addView(volLabel)
             })
 
+            addView(ui.switchRow(host.getString(R.string.duck), host.getString(R.string.duck_desc), settings.duck) {
+                settings.duck = it; settings.save(host); Engine.setDuck(it)
+            }, ui.lp(top = 6))
+            addView(ui.switchRow(host.getString(R.string.boost), host.getString(R.string.boost_desc), settings.boost) {
+                settings.boost = it; settings.save(host); Engine.setBoost(it)
+            })
+
             catchBtn = ui.button(host.getString(R.string.catch_up), R.drawable.ic_fast_forward, Ui.B.Tonal) {
                 Engine.catchUp()
                 Toast.makeText(host, R.string.catch_up_done, Toast.LENGTH_SHORT).show()

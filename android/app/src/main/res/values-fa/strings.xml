@@ -117,4 +117,8 @@
     <string name="key_remove_msg">%1$s از این گوشی حذف می‌شود.</string>
     <string name="key_show">نمایش کلید</string>
     <string name="key_hide">پنهان کردن کلید</string>
+    <string name="duck">کم کردن صدای اصلی</string>
+    <string name="duck_desc">وقتی دوبله صحبت می‌کند صدای برنامه‌های دیگر آرام کم می‌شود و بعد برمی‌گردد. برنامه‌هایی که این را نادیده می‌گیرند را باید با دکمهٔ صدای گوشی کم کنی.</string>
+    <string name="boost">دوبلهٔ واضح‌تر و بلندتر</string>
+    <string name="boost_desc">بلندی دوبله را یکنواخت می‌کند و گفتار آرام را بالا می‌برد.</string>
 </resources>

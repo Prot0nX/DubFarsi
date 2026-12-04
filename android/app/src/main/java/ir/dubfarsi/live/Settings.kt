@@ -15,6 +15,8 @@ data class Settings(
     var glossary: String = "",
     var sensitivity: Int = 1,           // speech detection: 0 low, 1 normal, 2 high
     var autoCatchUp: Boolean = true,    // play faster while the dub queue is long
+    var duck: Boolean = true,           // lower other apps' sound while the dub speaks
+    var boost: Boolean = true,          // even out and boost the dub's loudness
 ) {
     fun save(ctx: Context) {
         ctx.getSharedPreferences("settings", Context.MODE_PRIVATE).edit()
@@ -24,6 +26,7 @@ data class Settings(
             .putString("source", source).putInt("dubVolume", dubVolume)
             .putString("instruction", instruction).putString("glossary", glossary)
             .putInt("sensitivity", sensitivity).putBoolean("autoCatchUp", autoCatchUp)
+            .putBoolean("duck", duck).putBoolean("boost", boost)
             .apply()
     }
 
@@ -59,6 +62,8 @@ data class Settings(
                 glossary = p.getString("glossary", "") ?: "",
                 sensitivity = p.getInt("sensitivity", 1),
                 autoCatchUp = p.getBoolean("autoCatchUp", true),
+                duck = p.getBoolean("duck", true),
+                boost = p.getBoolean("boost", true),
             )
         }
     }

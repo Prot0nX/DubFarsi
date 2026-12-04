@@ -117,4 +117,8 @@
     <string name="key_remove_msg">%1$s will be removed from this phone.</string>
     <string name="key_show">Show key</string>
     <string name="key_hide">Hide key</string>
+    <string name="duck">Lower the original sound</string>
+    <string name="duck_desc">Other apps fade down while the dub speaks and come back right after. Apps that ignore this still need the phone volume lowered.</string>
+    <string name="boost">Clearer, louder dub</string>
+    <string name="boost_desc">Evens out the loudness of the dub and lifts quiet speech.</string>
 </resources>

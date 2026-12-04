@@ -85,6 +85,18 @@ object Engine {
         player?.autoCatchUp = on
     }
 
+    @Volatile private var duckOn = true
+    @Volatile private var ducked = false     // other apps are being faded down right now
+    private var ducker: Ducker? = null
+
+    fun setDuck(on: Boolean) {
+        duckOn = on
+    }
+
+    fun setBoost(on: Boolean) {
+        player?.boost = on
+    }
+
     /** Drop the dub that is waiting in the queue and go back to live. */
     fun catchUp() {
         player?.flush()
@@ -118,10 +130,15 @@ object Engine {
         recvSecs = 0.0
         projection = proj
         val chan = Channel<ByteArray>(50, BufferOverflow.DROP_OLDEST)   // ~2.5 s; older audio is dropped, not queued
-        val p = Player().also { it.gain = s.dubVolume / 100f; it.muted = muted; it.autoCatchUp = s.autoCatchUp }
+        val p = Player().also { it.gain = s.dubVolume / 100f; it.muted = muted; it.autoCatchUp = s.autoCatchUp; it.boost = s.boost }
+        duckOn = s.duck
+        val d = Ducker(ctx.applicationContext)
+        ducker = d
         player = p
         inRaw = 0f
-        val src = AudioSource(proj) {
+        val src = AudioSource(proj) { raw ->
+            // other apps are faded down while the dub speaks, so what is captured is quieter: raise it back for the model
+            val it = if (ducked) amplify(raw, 2.5f) else raw
             inRaw = maxOf((rms(it) / 4000.0).toFloat().coerceAtMost(1f), inLevel)
             inAt = SystemClock.elapsedRealtime()
             chan.trySend(it)
@@ -137,6 +154,21 @@ object Engine {
         source = src
         val sc = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         scope = sc
+        sc.launch {   // fade other apps down while the dub speaks, back up shortly after it stops
+            var lastSpeak = 0L
+            while (true) {
+                delay(100)
+                val now = SystemClock.elapsedRealtime()
+                if (p.active() && !muted) lastSpeak = now
+                if (duckOn && lastSpeak > 0 && now - lastSpeak < 900) {
+                    if (!d.held) d.duck()
+                    ducked = d.held
+                } else {
+                    if (d.held) d.release()
+                    ducked = false
+                }
+            }
+        }
         job = sc.launch {
             try {
                 keepConnected(s, chan, p)
@@ -154,7 +186,20 @@ object Engine {
         scope?.cancel()
     }
 
+    private fun amplify(b: ByteArray, g: Float): ByteArray {
+        val out = ByteArray(b.size)
+        var i = 0
+        while (i + 1 < b.size) {
+            val v = (((b[i].toInt() and 0xFF) or (b[i + 1].toInt() shl 8)).toShort() * g).toInt().coerceIn(-32768, 32767)
+            out[i] = v.toByte()
+            out[i + 1] = (v shr 8).toByte()
+            i += 2
+        }
+        return out
+    }
+
     private fun cleanup() {
+        ducker?.release(); ducker = null; ducked = false
         source?.stop(); source = null
         player?.close(); player = null
         try { projection?.stop() } catch (_: Exception) {}
