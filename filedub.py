@@ -377,11 +377,16 @@ class ChunkDubber:
         q = asyncio.Queue(maxsize=20)
         feeder = asyncio.create_task(self._feeder(q))
         backoff = 1.0
+        cur = None  # this piece's key: reconnects stay on it (its resumption handle only works there)
         try:
             while True:
                 if len(pool) > 1 and pool.wait_time() > 0:  # every key is resting
                     await asyncio.sleep(min(pool.wait_time(), 15))
-                key = pool.pick()
+                key = pool.pick(prefer=cur)
+                if cur is not None and key != cur:
+                    self.resume_handle = None
+                    self._say(f"switched to key {keypool.mask(key)}")
+                cur = key
                 connected = [False]
                 try:
                     if await self._session(dubber.client_for(key), q, connected):

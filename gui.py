@@ -19,6 +19,7 @@ import pyaudiowpatch as pyaudio
 import applog
 import bidi_layout
 import dubber
+import keypool
 import pronounce
 import history
 import vad
@@ -50,6 +51,7 @@ STYLES = {
     "Short & synced": "concise",
 }
 SPEEDS = ["1x", "1.25x", "1.5x", "2x"]
+KEYS_URL = "https://aistudio.google.com/api-keys"  # where to create a Gemini API key
 TEXT_MODEL = "gemini-3.8-flash"  # default text model (subtitle translation, summaries)
 MEDIA_EXT = (".mp4", ".mkv", ".avi", ".mov", ".webm", ".wmv", ".flv", ".m4v", ".mp3", ".wav", ".m4a", ".aac",
              ".ogg", ".opus", ".flac", ".wma")
@@ -844,6 +846,61 @@ class App(tk.Tk):
         self.configure(bg=c["bg"])
 
     # ---------------------------------------------------------------- pages
+    # ---- API keys: one entry per key; self.key stays the comma-joined string everything else uses
+    def _key_rebuild(self, keys, focus=False):
+        for w in self.key_box.winfo_children():
+            w.destroy()
+        self._key_vars, self._key_entries, self._key_stat = [], [], []
+        for i, k in enumerate(keys or [""]):
+            v = tk.StringVar(value=k)
+            row = ttk.Frame(self.key_box)
+            row.pack(fill="x", pady=(0, 4))
+            ttk.Label(row, text=str(i + 1), width=2, anchor="center").pack(side=self.side)
+            e = ttk.Entry(row, textvariable=v, show="•")
+            e.pack(side=self.side, fill="x", expand=True, padx=(0, 6))
+            b = ttk.Button(row, text="✕", width=3, command=lambda i=i: self._key_remove(i))
+            b.pack(side=self.side)
+            st = ttk.Label(row, text="", style="Hint.TLabel", width=16, anchor="center")
+            st.pack(side=self.side, padx=(6, 0))
+            self._key_stat.append(st)
+            v.trace_add("write", self._key_changed)
+            self._key_vars.append(v)
+            self._key_entries.append((e, b))
+        if focus:
+            self._key_entries[-1][0].focus_set()
+        self._key_sync()
+
+    def _key_sync(self):
+        self.key.set(",".join(v.get().strip() for v in self._key_vars if v.get().strip()))
+
+    def _key_changed(self, *_):
+        # several keys pasted into one box (commas / spaces / new lines): give each its own row
+        if any(len(keypool.parse(v.get())) > 1 for v in self._key_vars):
+            self.after_idle(lambda: self._key_rebuild(keypool.parse(" ".join(v.get() for v in self._key_vars))))
+        self._key_sync()
+
+    def _key_remove(self, i):
+        keys = [v.get().strip() for v in self._key_vars]
+        del keys[i]
+        self._key_rebuild([k for k in keys if k])
+
+    KEY_COLORS = {"active": "#2e9e5b", "ready": "#2e9e5b", "burst": "#e67e22", "daily": "#e67e22", "bad": "#d64541"}
+
+    def _key_status_refresh(self):
+        """The state of every key next to its box: in use / ready / resting until hh:mm / rejected."""
+        for v, lbl in zip(getattr(self, "_key_vars", []), getattr(self, "_key_stat", [])):
+            k = v.get().strip()
+            if not k or k not in keypool._keys:  # not used or tested yet
+                text, color = "", None
+            else:
+                state, until = keypool.status(k)
+                text = self.tr("key_" + state, time.strftime("%H:%M", time.localtime(until)) if until else "")
+                color = self.KEY_COLORS.get(state)
+            try:
+                lbl.config(text=text.strip(RLE + PDF), foreground=color or "")
+            except tk.TclError:
+                pass
+
     def _build_dub(self, f):
         t = self.tr
         # input & output
@@ -851,9 +908,16 @@ class App(tk.Tk):
 
         def key_ctl(p):
             r = ttk.Frame(p)
-            self.key_entry = ttk.Entry(r, textvariable=self.key, show="•")
-            self.key_entry.pack(side=self.side, fill="x", expand=True)
-            self.tbtn(r, t("test"), self.test_key).pack(side=self.side, padx=(0, 8))
+            self.key_box = ttk.Frame(r)  # one row (entry + remove button) per API key
+            self.key_box.pack(fill="x")
+            self._key_rebuild(keypool.parse(self.key.get()))
+            bar = ttk.Frame(r)
+            bar.pack(fill="x", pady=(4, 0))
+            self.key_add_btn = self.tbtn(bar, t("add_key"), lambda: self._key_rebuild(
+                [v.get().strip() for v in self._key_vars if v.get().strip()] + [""], focus=True))
+            self.key_add_btn.pack(side=self.side, padx=(0, 8))
+            self.tbtn(bar, t("test"), self.test_key).pack(side=self.side, padx=(0, 8))
+            self.tbtn(bar, t("get_key"), lambda: __import__("webbrowser").open(KEYS_URL)).pack(side=self.side, padx=(0, 8))
             return r
         self.fld(c1, "api_key", key_ctl)
         self.hint(c1, "keys_hint", pady=(0, 6))
@@ -1583,8 +1647,11 @@ class App(tk.Tk):
 
     def set_running(self, running):
         state = "disabled" if running else "!disabled"
-        for w in (self.key_entry, self.app_combo):
-            w.state([state])
+        for e, b in self._key_entries:
+            e.state([state])
+            b.state([state])
+        self.key_add_btn.state([state])
+        self.app_combo.state([state])
         self.out_combo.state(["disabled"] if running else ["!disabled", "readonly"])
         self.btn.config(text=self.tr("stop") if running else self.tr("start"),
                         style="Danger.TButton" if running else "Accent.TButton")
@@ -1716,6 +1783,9 @@ class App(tk.Tk):
                 bits.append("VAD")
             if st.get("resumed"):
                 bits.append(f"↻{st['resumed']}")
+            keys = keypool.parse(self.key.get())
+            if len(keys) > 1 and st.get("key") in keys:
+                bits.append(self.tr("key_n", keys.index(st["key"]) + 1, len(keys)))
             s, r = dubber.STATS.get("sent", 0.0) / 60, dubber.STATS.get("recv", 0.0) / 60
             u = self.tr("usage_live", s, r)
             ri, ro = self._rates()
@@ -1726,6 +1796,7 @@ class App(tk.Tk):
             self.lag_lbl.config(text="  ·  ".join(bits))
         except tk.TclError:
             pass
+        self._key_status_refresh()
         self._update_totals()
         self._update_today()
         self._cap_check()

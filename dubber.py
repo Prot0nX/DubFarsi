@@ -69,6 +69,8 @@ VOICES = ["Zephyr", "Puck", "Charon", "Kore", "Fenrir", "Leda", "Orus", "Aoede",
 BASE_DIR = os.path.dirname(sys.executable) if getattr(sys, "frozen", False) else os.path.dirname(os.path.abspath(__file__))
 # Originals of ducked app volumes, written while ducked so a crash can be undone on the next start.
 DUCK_STATE = os.path.join(BASE_DIR, "duck_restore.json")
+# API keys whose daily quota is used up (hashed), so a restart does not retry them before the reset.
+keypool.STATE_FILE = os.path.join(BASE_DIR, "key_state.json")
 
 
 # A GUI can replace these to receive transcripts instead of printing them.
@@ -368,6 +370,8 @@ class Player:
         self.queued = 0.0  # seconds of dub audio waiting (incl. the chunk being played)
         self.gain = 1.0    # dub volume (0..2)
         self.muted = False  # muted: keep draining the queue silently (no backlog, no ducking)
+        self.trimmed = 0.0  # seconds of streamed silence dropped instead of queued
+        self._gap = float("inf")  # silence queued since the dub last spoke (inf: none spoken yet)
         self.lock = threading.Lock()
         # replay: the dub split into sentences (a pause of REPLAY_GAP ends one), newest last
         self.history = collections.deque(maxlen=12)
@@ -424,11 +428,31 @@ class Player:
             self.rs = soxr.ResampleStream(OUT_RATE, self.rate / want, 1, dtype="float32")
 
     REPLAY_GAP = 0.8   # seconds of dub silence that end a sentence (for replay)
+    PAUSE_KEEP = 0.25  # silence kept per pause in the dub (natural breathing room between phrases)
+    PAUSE_BEHIND = 0.1  # ...when playback is already behind
+
+    def _keep_silence(self, secs):
+        """The model streams silence in real time between (and after) sentences. Queued, it pushes
+        the next sentence later and later: keep only a short pause and drop the rest, including
+        silence before the first word after a pause."""
+        keep = self.PAUSE_BEHIND if self.queued > 0.5 else self.PAUSE_KEEP
+        if self._gap >= keep:
+            self.trimmed += secs
+            return False
+        self._gap += secs
+        return True
 
     def play(self, data):
         a = np.frombuffer(data, np.int16).astype(np.float32)
         now = time.monotonic()
         audible = a.size and float(np.sqrt(np.mean(a * a))) >= 60  # the model also streams silence
+        if audible:
+            self._gap = 0.0
+        elif not self._keep_silence(len(data) / 2 / OUT_RATE):
+            with self._hlock:  # still let a dropped pause end the sentence for replay
+                if self._sent_buf is not None and now - self._sent_last > self.REPLAY_GAP:
+                    self._close_sentence()
+            return
         with self._hlock:
             if audible:
                 self.last = now
@@ -472,6 +496,7 @@ class Player:
         return time.monotonic() - self.last < 0.4 + self.queued
 
     def flush(self):
+        self._gap = float("inf")
         with self.lock:
             self.queued = 0.0
         try:
@@ -966,12 +991,19 @@ async def keep_connected(pool, args, q, player, ctx):
     pool: a keypool.KeyPool; every (re)connect uses its best key, and a key that hit its rate limit /
     quota or was rejected is rested while the others carry on."""
     backoff = 1.0
+    cur = None  # the key of the running conversation: reconnects stay on it while it works
     while True:
         if len(pool) > 1 and pool.wait_time() > 0:  # every key is resting: wait for the first one
             wait = min(pool.wait_time(), 15)
             ctx.log(f"[key] all keys are resting, waiting {wait:.0f}s")
             await asyncio.sleep(wait)
-        key = pool.pick()
+        key = pool.pick(prefer=cur)
+        if cur is not None and key != cur:
+            # a resumption handle only resumes on the key (project) that made it
+            ctx.resume_handle = None
+            ctx.log(f"[key] switched to key {keypool.mask(key)} (new session)")
+        cur = key
+        ctx.stats["key"] = key
         client = client_for(key)
         state = _Connected()
         try:
@@ -981,6 +1013,7 @@ async def keep_connected(pool, args, q, player, ctx):
             backoff = 1.0
             if state.value:
                 pool.ok(key)
+                backoff = 0.0
         except Exception as e:  # network drop, connection time limit, etc.
             msg = str(e)
             ctx.log(f"[session ended] {type(e).__name__}: {msg[:300]}")
@@ -1001,10 +1034,12 @@ async def keep_connected(pool, args, q, player, ctx):
                     continue
                 ctx.log("Looks like a config/key error; not retrying.")
                 return
-            if kind and len(pool) > 1:
-                backoff = 1.0  # a different key is tried next: no need to wait long
+            if state.value and kind is None:
+                pool.ok(key)  # it worked until now: a network drop, not the key
+            if kind and len(pool) > 1 and pool.wait_time() == 0:
+                backoff = 0.2  # another key is ready: switch straight away
             await asyncio.sleep(backoff)
-            backoff = min(backoff * 2, 15)
+            backoff = min(max(backoff, 0.5) * 2, 15)
         finally:
             pool.release(key)
 
@@ -1082,10 +1117,12 @@ async def _test_connection(key, model, lang):
 def _test_one(key, model, lang, timeout):
     try:
         secs = asyncio.run(asyncio.wait_for(_test_connection(key, model, lang), timeout))
+        keypool.tested(key)  # works: clear any rest it was on
         return True, f"connected to {model} in {secs:.1f}s"
     except asyncio.TimeoutError:
         return False, "timed out (network / firewall / VPN?)"
     except Exception as e:
+        keypool.tested(key, e)
         msg = str(e)
         if "API key" in msg or "API_KEY" in msg or "401" in msg or "403" in msg:
             return False, "invalid API key or no access: " + msg[:200]
@@ -1102,7 +1139,11 @@ def test_connection(key, model="gemini-4-live-translate", lang="fa", timeout=15)
         return False, "no API key"
     if len(keys) == 1:
         return _test_one(keys[0], model, lang, timeout)
-    res = [(k, *_test_one(k, model, lang, timeout)) for k in keys]
+    from concurrent.futures import ThreadPoolExecutor
+
+    with ThreadPoolExecutor(min(8, len(keys))) as ex:  # all keys at once
+        res = list(zip(keys, ex.map(lambda k: _test_one(k, model, lang, timeout), keys)))
+    res = [(k, ok, m) for k, (ok, m) in res]
     good = sum(1 for _, ok, _ in res if ok)
     detail = "; ".join(f"{keypool.mask(k)}: {'OK' if ok else m}" for k, ok, m in res)
     return good > 0, f"{good}/{len(keys)} keys work - {detail}"
