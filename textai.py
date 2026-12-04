@@ -11,6 +11,7 @@ import os
 import re
 
 import bidi_layout
+import keypool
 import pronounce
 from transcript import srt_cue
 
@@ -23,7 +24,7 @@ LANG_NAMES = {"fa": "Persian (Farsi)", "en": "English", "ar": "Arabic", "tr": "T
 def _client(key):
     from google import genai
 
-    return genai.Client(api_key=key, http_options={"api_version": "v1beta"})
+    return genai.Client(api_key=keypool.first(key), http_options={"api_version": "v1beta"})
 
 
 FALLBACKS = ["gemini-flash-latest", "gemini-flash-lite-latest", "gemini-2.5-flash"]  # tried when the chosen model is overloaded
@@ -42,39 +43,65 @@ def _daily_quota(e):
     return getattr(e, "code", None) == 429 and ("PerDay" in msg or "per day" in msg.lower())
 
 
-def generate(client, model, contents, config, log=print, cancel=None, tries=3):
+def generate(key, model, contents, config, log=print, cancel=None, tries=3):
     """generate_content with retries (exponential back-off) for an overloaded / rate-limited model,
-    then the fallback models. Raises RuntimeError with a short message."""
+    then the fallback models. `key` may hold several API keys: a key that hit its rate limit or daily
+    quota is rested and the request goes on with another key straight away. Raises RuntimeError with
+    a short message."""
     import time
 
+    pool = keypool.get_pool(key)
     last = None
     for m in [model] + [f for f in FALLBACKS if f != model]:
-        for attempt in range(tries):
+        slept = 0
+        for _ in range(tries * len(pool)):
             if cancel is not None and cancel.is_set():
                 raise RuntimeError("cancelled")
+            k = pool.pick()
             try:
-                return client.models.generate_content(model=m, contents=contents, config=config)
+                r = _client(k).models.generate_content(model=m, contents=contents, config=config)
+                pool.ok(k)
+                return r
             except Exception as e:
                 last = e
+                kind = pool.fail(k, e, log)
+                if kind == "bad" and not pool.all_bad():
+                    continue  # another key is valid
                 if not _transient(e):
                     raise RuntimeError(f"{type(e).__name__}: {str(e)[:250]}") from None
+                if kind in ("burst", "daily") and pool.wait_time() == 0:
+                    continue  # another key is ready: no need to wait
                 if _daily_quota(e):  # retrying is pointless until tomorrow
-                    log(f"[ai] {m}: the daily quota of this key is used up, trying another model")
+                    log(f"[ai] {m}: the daily quota of {'every key' if len(pool) > 1 else 'this key'} is used up, trying another model")
                     break
-                if attempt + 1 < tries:
-                    wait = 2 * 2 ** attempt
+                if slept + 1 < tries:
+                    wait = 2 * 2 ** slept
+                    slept += 1
                     log(f"[ai] {m} busy ({getattr(e, 'code', '') or type(e).__name__}), retrying in {wait}s")
                     time.sleep(wait)
-        else:
-            log(f"[ai] {m} is overloaded, trying another model")
+                else:
+                    break
+            finally:
+                pool.release(k)
+        log(f"[ai] {m} is overloaded, trying another model")
     raise RuntimeError(f"all models are busy, try again later ({str(last)[:150]})")
 
 
 def list_models(key):
     """Text models the key can use (names without the 'models/' prefix), best guesses first."""
     out = []
-    client = _client(key)  # keep a reference: a freed client is closed while the pager still needs it
-    for m in client.models.list():
+    keys = keypool.parse(key)
+    err = None
+    for k in keys:  # the first key that can list the models
+        client = _client(k)  # keep a reference: a freed client is closed while the pager still needs it
+        try:
+            names = list(client.models.list())
+            break
+        except Exception as e:
+            err = e
+    else:
+        raise err or RuntimeError("no API key")
+    for m in names:
         acts = getattr(m, "supported_actions", None) or []
         name = (m.name or "").removeprefix("models/")
         if "generateContent" not in acts or not name.startswith("gemini"):
@@ -161,7 +188,6 @@ def translate_srt(path, key, lang="fa", model=DEFAULT_MODEL, glossary=None, keep
         cues = parse_subs(f.read())
     if not cues:
         raise RuntimeError("no subtitles found in the file")
-    client = _client(key)
     system = _instructions(lang, glossary, keep_english, style_text, extra)
     schema = {"type": "ARRAY", "items": {"type": "OBJECT", "properties": {"id": {"type": "INTEGER"},
                                                                           "t": {"type": "STRING"}},
@@ -180,7 +206,7 @@ def translate_srt(path, key, lang="fa", model=DEFAULT_MODEL, glossary=None, keep
                 break
             payload = {"previous_lines_for_context": before,
                        "lines": [{"id": i, "text": cues[i][2]} for i in todo]}
-            r = generate(client, model, json.dumps(payload, ensure_ascii=False), cfg, log, cancel)
+            r = generate(key, model, json.dumps(payload, ensure_ascii=False), cfg, log, cancel)
             try:
                 items = json.loads(r.text or "[]")
             except ValueError:
@@ -234,8 +260,7 @@ def summarize(text, key, lang="fa", model=DEFAULT_MODEL, max_chars=600_000, log=
     if len(text) > max_chars:
         text = text[:max_chars // 2] + "\n...\n" + text[-max_chars // 2:]
     prompt = SUMMARY_PROMPT["fa"] if lang == "fa" else SUMMARY_PROMPT["other"].format(lang=LANG_NAMES.get(lang, lang))
-    client = _client(key)
-    r = generate(client, model, f"{prompt}\n\n---\n{text}",
+    r = generate(key, model, f"{prompt}\n\n---\n{text}",
                  types.GenerateContentConfig(), log, cancel)
     out = (r.text or "").strip()
     if not out:

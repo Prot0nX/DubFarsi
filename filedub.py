@@ -27,6 +27,7 @@ import wave
 import numpy as np
 
 import dubber
+import keypool
 import pronounce
 from transcript import srt_cue
 
@@ -370,21 +371,31 @@ class ChunkDubber:
                 await asyncio.gather(send, recv, return_exceptions=True)
                 self._end_sentence()
 
-    async def run(self, client):
+    async def run(self, pool):
+        """pool: a keypool.KeyPool. Each (re)connect takes the least busy key, so parallel pieces
+        spread over all keys, and a key at its limit is rested while the others carry on."""
         q = asyncio.Queue(maxsize=20)
         feeder = asyncio.create_task(self._feeder(q))
         backoff = 1.0
         try:
             while True:
+                if len(pool) > 1 and pool.wait_time() > 0:  # every key is resting
+                    await asyncio.sleep(min(pool.wait_time(), 15))
+                key = pool.pick()
                 connected = [False]
                 try:
-                    if await self._session(client, q, connected):
+                    if await self._session(dubber.client_for(key), q, connected):
                         return
                 except dubber.Reconnect as e:
                     self._say(f"reconnect: {e}")
                     backoff = 1.0
                 except Exception as e:
                     msg = str(e)
+                    kind = pool.fail(key, e, self.log)
+                    if kind == "bad":
+                        if pool.all_bad():
+                            raise
+                        continue  # another key is still valid
                     if not connected[0] and self.resume_handle:
                         self.resume_handle = None  # could not resume: start a fresh session
                     elif dubber.is_config_error(msg):
@@ -393,11 +404,15 @@ class ChunkDubber:
                             self._say("retrying without session resumption")
                             continue
                         raise
-                    busy = "RESOURCE_EXHAUSTED" in msg or "429" in msg or "quota" in msg.lower()
+                    busy = kind in ("burst", "daily")
+                    if busy and len(pool) > 1:
+                        backoff = 1.0  # the next try uses another key
                     self._say(("waiting for a free session (API limit)" if busy else "session ended: ")
                               + ("" if busy else f"{type(e).__name__}: {msg[:150]}"))
-                    await asyncio.sleep(backoff * (4 if busy else 1))
+                    await asyncio.sleep(backoff * (4 if busy and len(pool) == 1 else 1))
                     backoff = min(backoff * 2, 15)
+                finally:
+                    pool.release(key)
                 if self.fed_all or (self.cancel and self.cancel.is_set()):
                     return
         finally:
@@ -433,11 +448,13 @@ class FileDubber:
         self.progress(sum(w.pos for w in self.workers), self.dur)
 
     async def _run_all(self):
-        client = dubber.make_client(self.key)
+        pool = keypool.get_pool(self.key)
+        if len(pool) > 1:
+            self.log(f"[file] using {len(pool)} API keys for {len(self.workers)} session(s)")
 
         async def start(i, w):
             await asyncio.sleep(i * 1.5)  # don't open every session in the same second
-            await w.run(client)
+            await w.run(pool)
 
         tasks = [asyncio.create_task(start(i, w)) for i, w in enumerate(self.workers)]
         try:

@@ -26,6 +26,7 @@ import numpy as np
 import pyaudiowpatch as pyaudio
 import soxr
 
+import keypool
 import pronounce
 
 try:
@@ -958,21 +959,37 @@ def is_config_error(msg):
     return "API key" in msg or "PERMISSION" in msg or "INVALID_ARGUMENT" in msg or "API_KEY" in msg
 
 
-async def keep_connected(client, args, q, player, ctx):
+async def keep_connected(pool, args, q, player, ctx):
     """Run sessions until cancelled: reconnects after GoAway / network errors, resuming the
     conversation when the server gave a resumption handle. If the server rejects the resumption
-    settings, they are dropped and the session continues without them."""
+    settings, they are dropped and the session continues without them.
+    pool: a keypool.KeyPool; every (re)connect uses its best key, and a key that hit its rate limit /
+    quota or was rejected is rested while the others carry on."""
     backoff = 1.0
     while True:
+        if len(pool) > 1 and pool.wait_time() > 0:  # every key is resting: wait for the first one
+            wait = min(pool.wait_time(), 15)
+            ctx.log(f"[key] all keys are resting, waiting {wait:.0f}s")
+            await asyncio.sleep(wait)
+        key = pool.pick()
+        client = client_for(key)
         state = _Connected()
         try:
             await run_session(client, args, q, player, ctx, state)
         except Reconnect as e:
             ctx.log(f"[reconnect] {e}")
             backoff = 1.0
+            if state.value:
+                pool.ok(key)
         except Exception as e:  # network drop, connection time limit, etc.
             msg = str(e)
             ctx.log(f"[session ended] {type(e).__name__}: {msg[:300]}")
+            kind = pool.fail(key, e, ctx.log)
+            if kind == "bad":
+                if pool.all_bad():
+                    ctx.log("The API key was rejected; not retrying.")
+                    return
+                continue  # another key is still valid
             if not state.value and ctx.resume_handle:
                 ctx.resume_handle = None  # an expired / rejected handle: start fresh next time
                 ctx.log("[reconnect] starting a fresh session (could not resume)")
@@ -984,8 +1001,12 @@ async def keep_connected(client, args, q, player, ctx):
                     continue
                 ctx.log("Looks like a config/key error; not retrying.")
                 return
+            if kind and len(pool) > 1:
+                backoff = 1.0  # a different key is tried next: no need to wait long
             await asyncio.sleep(backoff)
             backoff = min(backoff * 2, 15)
+        finally:
+            pool.release(key)
 
 
 async def main_async(args, pa, cap_dev, out_dev, follow, app=None, ctx=None, mic_dev=None):
@@ -995,9 +1016,11 @@ async def main_async(args, pa, cap_dev, out_dev, follow, app=None, ctx=None, mic
 
     ctx = ctx or DEFAULT
     key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
-    if not key:
-        sys.exit("Set GEMINI_API_KEY (env var or .env file).")
-    client = genai.Client(api_key=key, http_options={"api_version": "v1beta"})
+    if not keypool.parse(key):
+        sys.exit("Set GEMINI_API_KEY (env var or .env file). Several keys may be given, separated by commas.")
+    pool = keypool.get_pool(key)
+    if len(pool) > 1:
+        ctx.log(f"Using {len(pool)} API keys (switching when one hits its limit)")
 
     loop = asyncio.get_running_loop()
     q = asyncio.Queue(maxsize=50)  # ~2.5 s of audio (more while reconnecting is dropped, oldest first)
@@ -1016,7 +1039,7 @@ async def main_async(args, pa, cap_dev, out_dev, follow, app=None, ctx=None, mic
     ctx.log(f"Capturing: {src.name}\nPlaying to: {out_dev['name']}\nCtrl+C to stop.\n")
 
     try:
-        await keep_connected(client, args, q, None if subs_only else player, ctx)
+        await keep_connected(pool, args, q, None if subs_only else player, ctx)
     finally:
         if ducker:
             ducker.close()
@@ -1029,9 +1052,20 @@ async def main_async(args, pa, cap_dev, out_dev, follow, app=None, ctx=None, mic
 # helpers for the GUI: API check and voice preview
 # --------------------------------------------------------------------------
 def make_client(key):
+    """A client for one key (if `key` holds several, the first)."""
     from google import genai
 
-    return genai.Client(api_key=key, http_options={"api_version": "v1beta"})
+    return genai.Client(api_key=keypool.first(key), http_options={"api_version": "v1beta"})
+
+
+_clients = {}
+
+
+def client_for(key):
+    """make_client(), one per key for the whole process."""
+    if key not in _clients:
+        _clients[key] = make_client(key)
+    return _clients[key]
 
 
 async def _test_connection(key, model, lang):
@@ -1045,10 +1079,7 @@ async def _test_connection(key, model, lang):
         return time.monotonic() - t0
 
 
-def test_connection(key, model="gemini-4-live-translate", lang="fa", timeout=15):
-    """Open (and close) one Live session without sending audio. Returns (ok, message)."""
-    if not key:
-        return False, "no API key"
+def _test_one(key, model, lang, timeout):
     try:
         secs = asyncio.run(asyncio.wait_for(_test_connection(key, model, lang), timeout))
         return True, f"connected to {model} in {secs:.1f}s"
@@ -1061,6 +1092,20 @@ def test_connection(key, model="gemini-4-live-translate", lang="fa", timeout=15)
         if "404" in msg or "not found" in msg.lower():
             return False, f"model {model} not available for this key: " + msg[:200]
         return False, f"{type(e).__name__}: {msg[:250]}"
+
+
+def test_connection(key, model="gemini-4-live-translate", lang="fa", timeout=15):
+    """Open (and close) one Live session without sending audio. With several keys every key is
+    tested. Returns (ok, message): ok when at least one key works."""
+    keys = keypool.parse(key)
+    if not keys:
+        return False, "no API key"
+    if len(keys) == 1:
+        return _test_one(keys[0], model, lang, timeout)
+    res = [(k, *_test_one(k, model, lang, timeout)) for k in keys]
+    good = sum(1 for _, ok, _ in res if ok)
+    detail = "; ".join(f"{keypool.mask(k)}: {'OK' if ok else m}" for k, ok, m in res)
+    return good > 0, f"{good}/{len(keys)} keys work - {detail}"
 
 
 def sapi_speech(text, rate=IN_RATE):

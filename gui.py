@@ -856,6 +856,7 @@ class App(tk.Tk):
             self.tbtn(r, t("test"), self.test_key).pack(side=self.side, padx=(0, 8))
             return r
         self.fld(c1, "api_key", key_ctl)
+        self.hint(c1, "keys_hint", pady=(0, 6))
         self.sw(c1, t("remember"), self.remember).pack_configure(pady=(0, 10))
 
         def src_ctl(p):

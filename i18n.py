@@ -30,7 +30,9 @@ S = {
     "new_profile": ("New profile name:", "نام پروفایل جدید:"),
     "del_profile_q": ("Delete profile '{}'?", "پروفایل «{}» حذف شود؟"),
     # dub tab
-    "api_key": ("Gemini API key", "کلید Gemini API"),
+    "api_key": ("Gemini API key(s)", "کلید(های) Gemini API"),
+    "keys_hint": ("Tip: paste several keys separated by commas (from different Google accounts/projects). Their free limits add up: sessions are spread over the keys, and a key that hits its limit is rested while the others carry on.",
+                  "نکته: چند کلید را با کاما از هم جدا کن (از حساب‌ها یا پروژه‌های مختلف گوگل). سهمیهٔ رایگان همه با هم جمع می‌شود: نشست‌ها بین کلیدها پخش می‌شوند و کلیدی که به محدودیت برسد استراحت می‌کند و بقیه ادامه می‌دهند."),
     "remember": ("Remember", "به خاطر بسپار"),
     "test": ("Test", "تست"),
     "source": ("Audio source", "منبع صدا"),
