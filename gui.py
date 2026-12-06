@@ -1193,11 +1193,13 @@ class App(tk.Tk):
             self.htree.column(cname, width=width, anchor=("e" if t.rtl else "w") if cname == "title" else "center")
         self.htree.pack(fill="x", pady=(0, 10))
         self.htree.bind("<Double-1>", lambda e: self.hist_open())
-        brow = self.hrow(c1, pady=(0, 12))
+        # two rows so the buttons never run past the card's width
+        brow = self.hrow(c1, pady=(0, 6))
         self.tbtn(brow, t("h_open"), self.hist_open, "Accent.TButton", padding=(18, 7)).pack(side=self.side)
         self.tbtn(brow, t("summary"), self.hist_summary).pack(side=self.side, padx=8)
-        self.tbtn(brow, t("h_export"), self.hist_export).pack(side=self.side)
-        self.tbtn(brow, t("delete"), self.hist_delete).pack(side=self.side, padx=8)
+        brow2 = self.hrow(c1, pady=(0, 12))
+        self.tbtn(brow2, t("h_export"), self.hist_export).pack(side=self.side)
+        self.tbtn(brow2, t("delete"), self.hist_delete).pack(side=self.side, padx=8)
         self.hist_reset()
 
     def _build_opts(self, f):
