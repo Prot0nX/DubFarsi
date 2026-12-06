@@ -220,10 +220,12 @@ S = {
     "hardsub": ("Burn the subtitles into the picture (re-encodes, slower)", "زیرنویس روی تصویر چسبانده شود (رمزگذاری دوباره، کندتر)"),
     "cookies": ("Cookies from browser (YouTube)", "کوکی از مرورگر (یوتیوب)"),
     "cookies_file": ("or a cookies.txt file", "یا فایل cookies.txt"),
-    "cookies_hint": ("If YouTube asks to 'confirm you're not a bot', pick a browser where you are signed in to YouTube "
-                     "(close Chrome / Edge first) or an exported cookies.txt.",
-                     "اگر یوتیوب «confirm you're not a bot» گفت، مرورگری را که در آن وارد یوتیوب شده‌ای انتخاب کن "
-                     "(Chrome یا Edge را اول ببند) یا یک فایل cookies.txt بده."),
+    "cookies_hint": ("Usually leave this empty: links are tried without cookies first, then with the cookies of "
+                     "every browser installed here (Firefox works best). Only if YouTube still says 'confirm you're "
+                     "not a bot', sign in to YouTube in a browser, or pick one here / give a cookies.txt.",
+                     "معمولاً این بخش را خالی بگذار: لینک اول بدون کوکی امتحان می‌شود و اگر لازم بود خودکار با کوکی "
+                     "مرورگرهای نصب‌شده (Firefox بهتر است). فقط اگر یوتیوب باز هم «confirm you're not a bot» گفت، "
+                     "در یک مرورگر وارد یوتیوب شو، یا اینجا مرورگر / فایل cookies.txt را انتخاب کن."),
     "none_opt": ("(none)", "(هیچ)"),
     "q_waiting": ("waiting", "در صف"),
     "q_down": ("downloading {}%", "دانلود {}٪"),
