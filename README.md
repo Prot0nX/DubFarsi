@@ -7,6 +7,13 @@
 - 🖥️ **ویندوز:** این README (پایتون ۳٫۱۰+، رابط گرافیکی و خط فرمان)
 - 📱 **اندروید:** [android/README.md](android/README.md)
 
+## تصاویر / Screenshots
+![زبانهٔ دوبله](docs/screenshots/dub.png)
+
+| دوبلهٔ فایل | زیرنویس | تنظیمات |
+|---|---|---|
+| ![](docs/screenshots/file.png) | ![](docs/screenshots/subs.png) | ![](docs/screenshots/settings.png) |
+
 ## پیش‌نیازها / Requirements
 - Windows 10/11 و Python 3.10+ (برای نسخهٔ اندروید: [android/README.md](android/README.md))
 - یک **کلید API رایگان Gemini** از <https://aistudio.google.com/api-keys> (کلید خودت را در `.env` یا در رابط برنامه بگذار؛ هرگز در گیت قرار نمی‌گیرد)
