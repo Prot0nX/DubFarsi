@@ -72,19 +72,28 @@ def installed_browsers():
     return [b for b, p in paths.items() if p and os.path.isdir(p)]
 
 
+def cookie_unreadable(msg):
+    """True when a browser's cookies could not be read (locked file, Chrome/Edge app-bound encryption...)."""
+    m = str(msg).lower()
+    return any(k in m for k in ("dpapi", "decrypt", "could not copy", "cookie database", "cookies database",
+                                "could not find", "failed to read", "keyring", "no such file"))
+
+
 def needs_login(msg):
     """True when the error means 'sign in / bot check / cookies unreadable' (cookies may fix it)."""
     m = str(msg).lower()
-    return any(k in m for k in ("confirm you", "not a bot", "sign in", "log in", "login required",
-                                "cookie", "age-restricted", "age restricted", "members-only"))
+    return cookie_unreadable(m) or any(k in m for k in (
+        "confirm you", "not a bot", "sign in", "log in", "login required", "cookie",
+        "age-restricted", "age restricted", "members-only"))
 
 
 def friendly_error(msg):
     m = str(msg)
     if needs_login(m):
-        return ("this site needs you to be signed in. Sign in to it once in Firefox or Edge (any browser "
-                "works, close Chrome-based browsers first) and try again, or pick a cookies.txt file "
-                "under 'Cookies'. " + m[-160:])
+        return ("this site wants a signed-in browser, and Chrome/Edge no longer let other programs read their "
+                "cookies. Easiest fix: install Firefox, sign in to YouTube there once, and try again "
+                "(automatic after that). Or export cookies.txt (extension 'Get cookies.txt LOCALLY') and pick "
+                "it under 'or a cookies.txt file'.")
     return m[-300:]
 
 
@@ -143,7 +152,7 @@ def download(url, outdir, ffmpeg=None, log=print, progress=None, cancel=None,
     for i, (label, extra) in enumerate(attempts):
         if cancel is not None and cancel.is_set():
             raise RuntimeError("cancelled")
-        if i and label:
+        if label:
             log(f"[link] trying with cookies from {label}...")
         try:
             with yt_dlp.YoutubeDL({**base, **extra}) as ydl:
@@ -158,6 +167,8 @@ def download(url, outdir, ffmpeg=None, log=print, progress=None, cancel=None,
             raise RuntimeError("cancelled")
         except Exception as e:
             last = e
+            if label and cookie_unreadable(e):
+                log(f"[link] {label}: its cookies cannot be read (the browser protects them)")
             if not needs_login(e):
                 raise RuntimeError(friendly_error(e)) from None
     else:
