@@ -1,11 +1,30 @@
-# دوبلهٔ زندهٔ فارسی (Gemini 4 Live Translate)
+# دوبلهٔ زندهٔ فارسی (DubFarsi)
+
+**Live Persian dubbing for Windows (and Android):** captures the audio playing on your PC (YouTube, movies, meetings, ...), streams it to Google's Gemini Live Translate model, and plays back a spoken Persian translation in real time — with on-screen subtitles, file dubbing, and a glossary.
 
 صدای در حال پخش ویندوز (یوتیوب، فیلم، ...) را می‌گیرد، به `gemini-4-live-translate` می‌فرستد و ترجمهٔ فارسی گفتاری را پخش می‌کند.
 
-## فایل exe
-`PersianDubber.exe` یک فایل مستقل است (بدون نیاز به نصب Python). کنار همان فایل `settings.json` و `.env` (کلید) ساخته می‌شود. برای ساخت دوباره: `build_exe.bat`. تست سلامت: `PersianDubber.exe --selfcheck` (خروجی در `selfcheck.txt`).
+- 🖥️ **ویندوز:** این README (پایتون ۳٫۱۰+، رابط گرافیکی و خط فرمان)
+- 📱 **اندروید:** [android/README.md](android/README.md)
 
-## نصب سریع
+## پیش‌نیازها / Requirements
+- Windows 10/11 و Python 3.10+ (برای نسخهٔ اندروید: [android/README.md](android/README.md))
+- یک **کلید API رایگان Gemini** از <https://aistudio.google.com/api-keys> (کلید خودت را در `.env` یا در رابط برنامه بگذار؛ هرگز در گیت قرار نمی‌گیرد)
+- اینترنت؛ استفاده از API ممکن است مشمول سهمیه/هزینهٔ حساب Google شما باشد
+
+## شروع سریع / Quick start
+```powershell
+git clone https://github.com/Prot0nX/DubFarsi.git
+cd DubFarsi
+install.bat          # ساخت venv و نصب وابستگی‌ها
+start_gui.bat        # رابط گرافیکی: کلید API را وارد کن و Start بزن
+```
+نسخهٔ خط فرمان: `run.bat` (فهرست دستگاه‌ها: `devices.bat`).
+
+## ساخت فایل exe (اختیاری)
+با `build_exe.bat` یک `PersianDubber.exe` مستقل (بدون نیاز به نصب Python) ساخته می‌شود؛ `settings.json` و `.env` کنار همان فایل ساخته می‌شوند. تست سلامت: `PersianDubber.exe --selfcheck` (خروجی در `selfcheck.txt`).
+
+## جزئیات نصب و اجرا
 برای محیط گرافیکی بعد از نصب `start_gui.bat` را اجرا کن: کلید API، برنامه یا کل سیستم، دستگاه پخش دوبله، زبان و میزان ducking را انتخاب و Start بزن. تنظیمات ذخیره می‌شوند.
 
 پوشه را باز کن و `install.bat` را اجرا کن (Python 3.10+ لازم است). بعد با `run.bat` اجرا کن؛ `devices.bat` لیست دستگاه‌هاست. آرگومان‌ها به `run.bat` پاس داده می‌شوند، مثلاً `run.bat --out-device Headphones`.
@@ -97,3 +116,14 @@ run.bat --app vlc
 
 ### نصب بسته‌های تازه
 اگر نسخهٔ قبلی را با `install.bat` نصب کرده‌ای، یک بار دوباره `install.bat` را اجرا کن (بسته‌های `onnxruntime` و `yt-dlp` اضافه شده‌اند). فایل exe همه‌چیز را داخل خودش دارد.
+
+## حریم خصوصی
+صدای ضبط‌شده برای ترجمه به سرویس Gemini شرکت Google ارسال می‌شود؛ فقط محتوایی را دوبله کن که اجازهٔ ارسالش را داری. کلید API فقط روی دستگاه خودت (`.env` / `settings.json`) ذخیره می‌شود و در گزارش خطا نمی‌آید.
+
+## مجوزها و منابع / License & credits
+- کد پروژه: [MIT](LICENSE)
+- فونت Vazirmatn (Saber Rastikerdar) — SIL OFL 1.1
+- مدل Silero VAD — مجوز در `models/silero_vad_LICENSE.txt`
+- این پروژه رسمی نیست و به Google وابسته نیست؛ Gemini نام تجاری Google است.
+
+مشارکت (Issue و Pull Request) خوشحال‌کننده است.
